@@ -599,6 +599,14 @@ impl PdfCraftApp {
             "view.theme.system" => self.set_theme_preference(ModeChoice::System),
             "view.theme.light" => self.set_theme_preference(ModeChoice::Light),
             "view.theme.dark" => self.set_theme_preference(ModeChoice::Dark),
+            "view.page_dark_mode" => {
+                let next = if self.reading_colors.params.is_some() {
+                    pdfcraft_render::ReadingColors::default()
+                } else {
+                    pdfcraft_render::ReadingColors::DARK_PAGE
+                };
+                self.set_reading_colors(next);
+            }
             "view.fit_visible" => {
                 if let Some(i) = self.active
                     && let Err(e) = self.fit_visible(i)

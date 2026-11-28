@@ -53,7 +53,7 @@ fn kind_of(id: &str) -> CommandKind {
         "view.theme.system" | "view.theme.light" | "view.theme.dark" => CommandKind::Radio { group: Some("theme".into()) },
         PANEL => CommandKind::Radio { group: Some("panel".into()) },
         "view.continuous" | "view.page_gaps" | "view.layout.cover" | "view.full_screen" | "view.read_mode" | "view.side_panel"
-        | "view.tools_pane" | "view.split" => CommandKind::Toggle,
+        | "view.tools_pane" | "view.split" | "view.page_dark_mode" => CommandKind::Toggle,
         _ => CommandKind::Command,
     }
 }
@@ -243,6 +243,7 @@ fn checked(app: &PdfCraftApp, command: &CommandRef) -> Option<bool> {
         "view.theme.system" => app.theme_preference == ModeChoice::System,
         "view.theme.light" => app.theme_preference == ModeChoice::Light,
         "view.theme.dark" => app.theme_preference == ModeChoice::Dark,
+        "view.page_dark_mode" => app.reading_colors.params.is_some(),
         PANEL => menus::panel(command).is_some_and(|p| app.right() == Some(p)),
         _ => return None,
     })

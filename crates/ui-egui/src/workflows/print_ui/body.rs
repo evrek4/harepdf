@@ -159,7 +159,7 @@ fn handling_tabs(d: &PrintDraft) -> Param {
 /// The dialog's sections for this draft. `has_area` offers the selected area; `no_printers` says the spooler listed
 /// none.
 pub(super) fn build(d: &PrintDraft, sizes: &[(f64, f64)], units: Unit, has_area: bool, no_printers: bool) -> Vec<PrintSection> {
-    let mut sections = vec![paper_section(d, sizes, units, no_printers)];
+    let mut sections = Vec::new();
     if d.show_driver_options
         && let Some(section) = driver_section(d)
     {
@@ -168,6 +168,7 @@ pub(super) fn build(d: &PrintDraft, sizes: &[(f64, f64)], units: Unit, has_area:
     sections.push(pages_section(d, sizes.len(), units, has_area));
     sections.push(sizing_section(d));
     sections.push(PrintSection::new(lbl(tl!("Comments & Forms")), vec![content_row(d)]));
+    sections.push(paper_section(d, sizes, units, no_printers));
     sections.push(advanced_section(d));
     sections
 }
@@ -259,7 +260,7 @@ fn paper_section(d: &PrintDraft, sizes: &[(f64, f64)], units: Unit, no_printers:
             tl!("No printers were found. Check that the printer is installed and the print spooler is running, then open Print again."),
         ));
     }
-    PrintSection::new(lbl(tl!("Paper")), params).untitled()
+    PrintSection::new(lbl(tl!("Paper")), params)
 }
 
 /// The paper the custom row has typed, when the paper list would take it.

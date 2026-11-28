@@ -428,11 +428,13 @@ fn render_page<'a>(
         if !(w.is_finite() && h.is_finite()) || w < 0.5 || h < 0.5 {
             return Err((format!("page {} has an empty or invalid page box ({w}×{h} pt)", req.page.saturating_add(1)), false));
         }
-        // Reading colours: the page clears to the setting's background, and solid text and
-        // line-art paints are remapped (images and patterns never are). Off renders as before.
+        // Reading colours: when `invert` is set, render true colours onto white and invert the
+        // full raster (including images and scans) into comfortable dark mode. Otherwise, solid
+        // text and line-art paints are remapped while rendering.
+        let invert_page = reading.params.is_some_and(|p| p.invert);
         let (background, color_replacement) = match reading.params {
-            Some(p) => ([p.background[0], p.background[1], p.background[2], 255], Some(shared_raster::ColorReplacement::from(p))),
-            None => ([255; 4], None),
+            Some(p) if !p.invert => ([p.background[0], p.background[1], p.background[2], 255], Some(shared_raster::ColorReplacement::from(p))),
+            _ => ([255; 4], None),
         };
         let background = if config.transparent { [0; 4] } else { background };
         let options = match req.tile {
@@ -496,6 +498,9 @@ fn render_page<'a>(
             shared_raster::Error::BackendPanic => (format!("renderer crashed on page {}", req.page.saturating_add(1)), true),
             other => (other.to_string(), false),
         })?;
+        if invert_page {
+            invert_pixels_dark_mode(pixels.bytes_mut());
+        }
         Ok((w, h, pixels, None))
     }));
     match result {
@@ -621,6 +626,27 @@ fn parse(bytes: &Arc<Vec<u8>>, password: Option<&str>) -> Option<Pdf> {
 
 pub(crate) fn panic_message(p: &Box<dyn std::any::Any + Send>) -> String {
     p.downcast_ref::<&str>().map(ToString::to_string).or_else(|| p.downcast_ref::<String>().cloned()).unwrap_or_else(|| "unknown panic".into())
+}
+
+/// Invert premultiplied RGBA pixels into a comfortable dark palette (`#1c1c1c`..`#ececec`)
+/// so white paper becomes dark charcoal and black text becomes soft white, including scans.
+fn invert_pixels_dark_mode(bytes: &mut [u8]) {
+    let map = |v: u8| -> u8 { 28 + ((255 - u16::from(v)) * 208 / 255) as u8 };
+    for px in bytes.chunks_exact_mut(4) {
+        let a = px[3];
+        if a == 255 {
+            px[0] = map(px[0]);
+            px[1] = map(px[1]);
+            px[2] = map(px[2]);
+        } else if a > 0 {
+            let au = u16::from(a);
+            for c in &mut px[..3] {
+                let unpremul = (u16::from(*c) * 255 / au).min(255) as u8;
+                let inv = map(unpremul);
+                *c = ((u16::from(inv) * au) / 255) as u8;
+            }
+        }
+    }
 }
 
 #[cfg(test)]

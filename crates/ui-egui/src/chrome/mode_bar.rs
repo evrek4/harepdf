@@ -69,6 +69,7 @@ pub(super) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                     CommandSearch::new("view.palette", tl!("Find tools and commands")).show(ui);
                 }
                 // Production puts the search first and the document buttons at the right edge.
+                IconButton::command(IconId::new("moon"), "view.page_dark_mode").show(ui);
                 if document_buttons {
                     IconButton::command(IconId::new("info"), "file.properties").show(ui);
                     IconButton::command(IconId::new("save"), "file.save").show(ui);

@@ -373,9 +373,10 @@ fn speed_table<'a>() -> Table<'a, ScrollSpeed> {
 }
 
 /// The reading-colour presets by the id `ReadingColors::mode_name` gives them.
-fn reading_presets() -> [(&'static str, &'static str, pdfcraft_render::ReadingColors); 5] {
+fn reading_presets() -> [(&'static str, &'static str, pdfcraft_render::ReadingColors); 6] {
     [
         ("off", tl!("Off"), pdfcraft_render::ReadingColors::default()),
+        ("dark-page", tl!("Dark page (invert)"), pdfcraft_render::ReadingColors::DARK_PAGE),
         ("black-on-white", tl!("Black on white"), pdfcraft_render::ReadingColors::BLACK_ON_WHITE),
         ("white-on-black", tl!("White on black"), pdfcraft_render::ReadingColors::WHITE_ON_BLACK),
         ("yellow-on-black", tl!("Yellow on black"), pdfcraft_render::ReadingColors::YELLOW_ON_BLACK),

@@ -21,21 +21,27 @@ pub struct ReadingParams {
     pub only_black: bool,
     /// When `true`, line-art paints are mapped in addition to text paints.
     pub line_art: bool,
+    /// When `true`, the full rendered page (including images and scans) is inverted into dark mode.
+    #[serde(default)]
+    pub invert: bool,
 }
 
 impl ReadingColors {
+    /// Full-page dark mode (inverts the rendered page, including images and scans).
+    pub const DARK_PAGE: Self =
+        Self { params: Some(ReadingParams { text: [0xec, 0xec, 0xec], background: [0x1c, 0x1c, 0x1c], only_black: false, line_art: true, invert: true }) };
     /// Black text on a white page.
     pub const BLACK_ON_WHITE: Self =
-        Self { params: Some(ReadingParams { text: [0x00, 0x00, 0x00], background: [0xff, 0xff, 0xff], only_black: false, line_art: true }) };
+        Self { params: Some(ReadingParams { text: [0x00, 0x00, 0x00], background: [0xff, 0xff, 0xff], only_black: false, line_art: true, invert: false }) };
     /// White text on a black page.
     pub const WHITE_ON_BLACK: Self =
-        Self { params: Some(ReadingParams { text: [0xff, 0xff, 0xff], background: [0x00, 0x00, 0x00], only_black: false, line_art: true }) };
+        Self { params: Some(ReadingParams { text: [0xff, 0xff, 0xff], background: [0x00, 0x00, 0x00], only_black: false, line_art: true, invert: false }) };
     /// Yellow text on a black page.
     pub const YELLOW_ON_BLACK: Self =
-        Self { params: Some(ReadingParams { text: [0xff, 0xff, 0x00], background: [0x00, 0x00, 0x00], only_black: false, line_art: true }) };
+        Self { params: Some(ReadingParams { text: [0xff, 0xff, 0x00], background: [0x00, 0x00, 0x00], only_black: false, line_art: true, invert: false }) };
     /// Green text on a black page.
     pub const GREEN_ON_BLACK: Self =
-        Self { params: Some(ReadingParams { text: [0x00, 0xff, 0x00], background: [0x00, 0x00, 0x00], only_black: false, line_art: true }) };
+        Self { params: Some(ReadingParams { text: [0x00, 0xff, 0x00], background: [0x00, 0x00, 0x00], only_black: false, line_art: true, invert: false }) };
 
     /// Parses tool/settings input. `mode` is one of `off | black-on-white | white-on-black |
     /// yellow-on-black | green-on-black | custom`; `custom` needs `text` and `background` as
@@ -57,6 +63,7 @@ impl ReadingColors {
         };
         match mode {
             "off" => Ok(Self::default()),
+            "dark-page" => Ok(with_flags(Self::DARK_PAGE)),
             "black-on-white" => Ok(with_flags(Self::BLACK_ON_WHITE)),
             "white-on-black" => Ok(with_flags(Self::WHITE_ON_BLACK)),
             "yellow-on-black" => Ok(with_flags(Self::YELLOW_ON_BLACK)),
@@ -71,11 +78,12 @@ impl ReadingColors {
                         background: parse_hex("background", background)?,
                         only_black: false,
                         line_art: true,
+                        invert: false,
                     }),
                 })),
             },
             other => {
-                Err(format!("unknown mode {other:?}; expected one of: off, black-on-white, white-on-black, yellow-on-black, green-on-black, custom"))
+                Err(format!("unknown mode {other:?}; expected one of: off, dark-page, black-on-white, white-on-black, yellow-on-black, green-on-black, custom"))
             }
         }
     }
@@ -85,7 +93,9 @@ impl ReadingColors {
         match self.params {
             None => "off",
             Some(params) => {
-                if Some(params) == Self::BLACK_ON_WHITE.params {
+                if Some(params) == Self::DARK_PAGE.params {
+                    "dark-page"
+                } else if Some(params) == Self::BLACK_ON_WHITE.params {
                     "black-on-white"
                 } else if Some(params) == Self::WHITE_ON_BLACK.params {
                     "white-on-black"
@@ -186,8 +196,16 @@ mod tests {
     fn parse_rejects_unknown_mode() {
         assert_eq!(
             ReadingColors::parse("nope", None, None, None, None),
-            Err("unknown mode \"nope\"; expected one of: off, black-on-white, white-on-black, yellow-on-black, green-on-black, custom".to_string())
+            Err("unknown mode \"nope\"; expected one of: off, dark-page, black-on-white, white-on-black, yellow-on-black, green-on-black, custom".to_string())
         );
+    }
+
+    #[test]
+    fn dark_page_round_trips_and_inverts() {
+        let dark = ReadingColors::parse("dark-page", None, None, None, None).unwrap();
+        assert_eq!(dark, ReadingColors::DARK_PAGE);
+        assert_eq!(dark.mode_name(), "dark-page");
+        assert!(dark.params.unwrap().invert);
     }
 
     #[test]
